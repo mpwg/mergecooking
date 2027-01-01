@@ -181,3 +181,79 @@ test("the recipe book gives long German compounds a natural line break", async (
     page.locator('[data-act="recipe:Tomatencremesuppe"] wbr').first(),
   ).toBeAttached();
 });
+
+test("keyboard users can merge, undo a discard and return to the focused tile", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const basket = tile(page, "Kornkorb");
+  await basket.focus();
+  for (let n = 1; n <= 2; n++) {
+    await page.keyboard.press("Enter");
+    await expect(tile(page, "Ähre")).toHaveCount(n);
+  }
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Enter");
+  await expect(tile(page, "Mehl")).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await page.locator('[data-act="discard"]').click();
+  await page.locator('[data-act="remove"]').click();
+  await expect(tile(page, "Mehl")).toHaveCount(0);
+  await page.locator('[data-act="undo"]').click();
+  await expect(tile(page, "Mehl")).toHaveCount(1);
+});
+
+test("an ingredient can go directly from a full board's oven to storage", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.waitForSelector("#board");
+  await page.evaluate(
+    async () =>
+      new Promise<void>((resolve, reject) => {
+        const o = indexedDB.open("mergekitchen", 1);
+        o.onsuccess = () => {
+          const db = o.result;
+          const tx = db.transaction("games", "readwrite");
+          const store = tx.objectStore("games");
+          const read = store.get("current");
+          read.onsuccess = () => {
+            const v = read.result;
+            v.state.board = v.state.board.map(
+              (item: string | null) => item ?? "Apfel",
+            );
+            v.state.devices.Ofen.inputs = ["Teig"];
+            store.put(v, "current");
+          };
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onabort = () => reject(tx.error);
+        };
+      }),
+  );
+  await page.reload();
+  await tile(page, "Ofen").click();
+  await expect(page.locator('[data-act="unload:Ofen:0:48"]')).toBeVisible();
+  await page.locator('[data-act="unload:Ofen:0:48"]').click();
+  await page.locator("nav [data-act=storage]").click();
+  await expect(page.locator('[data-slot="48"]')).toHaveAttribute(
+    "data-item",
+    "Teig",
+  );
+});
+
+test("tablet header shows the game title and both utilities", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 960 });
+  await page.goto("./");
+  await expect(page.locator("#board")).toBeVisible();
+  await expect(page.locator("h1")).toBeVisible();
+  await expect(page.locator(".utilities .balance")).toBeVisible();
+  await expect(page.locator(".utilities .round").last()).toBeVisible();
+});

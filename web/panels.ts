@@ -218,9 +218,16 @@ export function device(s: State, id: string, engine: Engine) {
     );
   }
   const options = possible(s, id);
+  const toStorage = s.board.every(Boolean) && pick >= 0;
   const loaded = d.inputs
     .map((x, i) =>
-      btn("unload:" + id + ":" + i, art(x) + n(x) + icon("X", 16), "chip"),
+      btn(
+        "unload:" + id + ":" + i + (toStorage ? ":" + (48 + pick) : ""),
+        art(x) +
+          n(x) +
+          (toStorage ? icon("ArrowRight", 16) + n("Lager") : icon("X", 16)),
+        "chip",
+      ),
     )
     .join("");
   const swaps =

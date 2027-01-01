@@ -7,16 +7,16 @@ import { nextStep } from "../web/guide";
 import catalog from "../web/catalog.json" with { type: "json" };
 
 test.describe("Play the campaign", () => {
-  test.skip(
-    ({ browserName }) => browserName !== "chromium",
-    "Long full-campaign pass",
-  );
   test.use({ reducedMotion: "reduce" });
 
   test("earn all 15 upgrades and serve all house menus using the visible controls", async ({
     page,
+    context,
+    browserName,
   }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(300_000);
+    if (browserName === "webkit")
+      await page.setViewportSize({ width: 390, height: 844 });
     page.setDefaultTimeout(5000);
     // The local rules instance decides which buttons to press. All changes to
     // the browser game go through normal controls, including every purchase.
@@ -36,6 +36,16 @@ test.describe("Play the campaign", () => {
 
     await page.goto("./");
     await expect(balance).toHaveText("0");
+    // Install once, then run all three kitchens from the offline build.
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
+    await expect
+      .poll(() =>
+        page.evaluate(() => Boolean(navigator.serviceWorker.controller)),
+      )
+      .toBe(true);
+    await context.setOffline(true);
 
     function advance(input: Action, now = game.now) {
       const result = engine.apply(game, input, now);
@@ -150,6 +160,16 @@ test.describe("Play the campaign", () => {
         );
       });
     }
+    // Keep serving after the finale until each restaurant has counted.
+    for (let i = 0; i < 30 && !game.challenge.medals.includes("kitchens"); i++)
+      await serve();
+    expect(game.challenge.medals).toContain("kitchens");
+    await page.reload();
+    await page.locator('header [data-act="shop"]').click();
+    await expect(dialog.locator(".challenge")).toContainText(
+      "Neue Speisekarte",
+    );
+    await expect(dialog.locator(".challenge")).toContainText("Drei Küchen");
     expect(errors).toEqual([]);
   });
 });
