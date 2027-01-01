@@ -204,3 +204,6 @@ fn catalogue_has_producible_items_and_rejects_impossible_recipes() {
         assert_eq!(catalog.validate(), Err(error));
     }
 }
+
+#[path = "campaign_tests.rs"]
+mod campaign;

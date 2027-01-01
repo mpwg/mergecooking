@@ -4,6 +4,8 @@
 mod bridge;
 mod catalog;
 mod kitchen;
+mod orders;
+mod progress;
 #[cfg(test)]
 mod tests;
 
@@ -203,7 +205,11 @@ impl State {
             Action::Discard { slot } => next.discard(slot)?,
             Action::Undo => next.restore()?,
             Action::Serve { id } => next.serve(id)?,
-            _ => return Err("invalid"),
+            Action::Upgrade { stage, level } => next.upgrade(stage, level)?,
+            Action::Claim { item, to } => next.claim(&item, to)?,
+            Action::Reserve { item } => next.reserve(item)?,
+            Action::Tutorial { device } => next.tutorial(device)?,
+            Action::Decorate { stage, enabled } => next.decorate(stage, enabled)?,
         }
         Ok(next)
     }
@@ -236,10 +242,17 @@ impl State {
                 self.served.push(item.clone());
             }
         }
-        self.coins += order.reward;
-        self.delivered += 1;
-        if self.delivered == 1 {
+        self.coins = self.coins.checked_add(order.reward).ok_or("invalid")?;
+        self.delivered = self.delivered.checked_add(1).ok_or("invalid")?;
+        if self.stage == 4 {
+            self.challenge.record(&order.items);
+        }
+        if order.finale {
+            self.open_next()?;
+        } else if self.delivered == 1 {
             self.offer(vec!["Käsestulle".into()], false);
+        } else {
+            self.fill_orders()?;
         }
         Ok(())
     }
