@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { asset } from "./asset";
 
 import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
@@ -20,7 +21,7 @@ test.describe("Play the campaign", () => {
     page.setDefaultTimeout(5000);
     // The local rules instance decides which buttons to press. All changes to
     // the browser game go through normal controls, including every purchase.
-    const binary = new Uint8Array(await readFile("dist/game.wasm"));
+    const binary = new Uint8Array(await readFile(asset("game.wasm")));
     const engine = await loadEngine(binary.buffer);
     const start = Date.UTC(2026, 0, 1);
     await page.clock.install({ time: start });

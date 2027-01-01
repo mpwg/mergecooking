@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { asset } from "./asset";
 import { test, expect } from "bun:test";
 import catalog from "../web/catalog.json";
 test("all reachable food, machines, guests and upgrades have artwork and English names", async () => {
@@ -40,7 +41,7 @@ test("revisiting the bakery shows its own progress while the next upgrade goes t
   const { chrome, side } = await import("../web/view");
   const { loadEngine } = await import("../web/engine");
   const engine = await loadEngine(
-    await Bun.file("dist/game.wasm").arrayBuffer(),
+    await Bun.file(asset("game.wasm")).arrayBuffer(),
   );
   const state = engine.newGame();
   state.levels = [5, 1, 0];

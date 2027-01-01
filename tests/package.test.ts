@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { asset } from "./asset";
 import { test, expect } from "bun:test";
 test("the release includes a complete offline game and local licenses", async () => {
   for (const name of [
@@ -15,7 +16,7 @@ test("the release includes a complete offline game and local licenses", async ()
     "nunito.txt",
     "fredoka.txt",
   ]) {
-    expect(await Bun.file("dist/" + name).exists(), name).toBe(true);
+    expect(await Bun.file(asset(name)).exists(), name).toBe(true);
   }
   const manifest = await Bun.file("dist/manifest.webmanifest").json();
   expect(manifest.id).toBe("/mergekitchen/");

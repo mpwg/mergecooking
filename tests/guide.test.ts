@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { asset } from "./asset";
 
 import { expect, test } from "bun:test";
 import {
@@ -277,7 +278,7 @@ test("never treats held parts as extra stock for both dishes", () => {
 });
 
 async function loadKitchen() {
-  const wasm = await Bun.file("dist/game.wasm").arrayBuffer();
+  const wasm = await Bun.file(asset("game.wasm")).arrayBuffer();
   return loadEngine(wasm);
 }
 

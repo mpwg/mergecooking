@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+/mergekitchen/*
+  Content-Security-Policy: default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; worker-src 'self'; form-action 'none'
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self)
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+
+/mergekitchen/
+  Cache-Control: no-cache, no-transform
+
+/mergekitchen/icon-192.png
+  Cache-Control: no-cache, no-transform
+
+/mergekitchen/icon-512.png
+  Cache-Control: no-cache, no-transform
+
+/mergekitchen/index.html
+  Cache-Control: no-cache, no-transform
+
+/mergekitchen/manifest.webmanifest
+  Cache-Control: no-cache, no-transform
+  Content-Type: application/manifest+json
+
+/mergekitchen/sw.js
+  Cache-Control: no-cache, no-transform
+
+/mergekitchen/:release/*
+  Cache-Control: public, max-age=31536000, immutable, no-transform

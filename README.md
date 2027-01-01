@@ -58,7 +58,18 @@ bun run unit
 bun run e2e
 ```
 
-Build before running the Bun tests. They read the packaged files and play a guided campaign through `dist/game.wasm`. Playwright starts the local server on port 4173 or reuses one already there. Keep that port free of unrelated applications. The browser checks cover interactions, storage and offline updates in Chromium and WebKit. Check touch input, rotation and home-screen installation on physical devices separately.
+Build before running the Bun tests. They play a guided campaign through the packaged WebAssembly module. Playwright starts the local server on port 4173 or reuses one already there. Keep that port free of unrelated applications. The browser checks cover interactions, storage and offline updates in Chromium and WebKit. Check touch input, rotation and home-screen installation on physical devices separately.
+
+## Release builds
+
+A release tag must match the stable package and Cargo versions. The following commands build the first release from its exact checkout and print the upload manifest. They do not publish anything.
+
+```sh
+RELEASE_TAG=v1.0.0 SOURCE_REVISION="$(git rev-parse HEAD)" bun run build
+bun scripts/cloudflare.ts --manifest
+```
+
+Tag CI archives the tested package. Publishing uses Cloudflare Workers Static Assets for the `mergekitchen` Worker on `games.gehri.xyz/mergekitchen/*`. Upload only the public files listed in the manifest, with the rules in `cloudflare/_headers` and an internal rewrite from `/mergekitchen/` to `/mergekitchen/index.html`. Preserve the previous verified release's versioned assets on subsequent updates. Keep the installation path and the IndexedDB schema compatible across upgrades. After publication, `bun scripts/cloudflare.ts --verify` compares the current build to the live URLs before browser checks and catalog registration.
 
 ## Source map
 
