@@ -1,10 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { cp, copyFile, mkdir, rm, readdir } from "node:fs/promises";
 import { $ } from "bun";
-import { version } from "../package.json";
+import { version as packageVersion } from "../package.json";
+import { buildLayout, rewriteEntry, stableFiles } from "./release";
 
-await $`cargo build --release --target wasm32-unknown-unknown`;
 const sha = (await $`git rev-parse HEAD`.text()).trim();
+const cargo = Bun.TOML.parse(await Bun.file("Cargo.toml").text()) as {
+  package: { version: string };
+};
+const { version, prefix } = buildLayout({
+  head: sha,
+  version: packageVersion,
+  cargoVersion: cargo.package.version,
+  tag: process.env.RELEASE_TAG,
+  revision: process.env.SOURCE_REVISION,
+});
+await $`cargo build --locked --release --target wasm32-unknown-unknown`;
 async function bundle(
   entry: string,
   name: string,
@@ -17,31 +28,48 @@ async function bundle(
     define,
   });
   if (!result.success) throw new AggregateError(result.logs, "Build failed");
-  await Bun.write("dist/" + name + ".js", result.outputs[0]);
+  await Bun.write(directory + "/" + name + ".js", result.outputs[0]);
 }
 const directory = "dist";
 await mkdir(directory, { recursive: true });
 for (const file of await readdir(directory)) {
-  if (file !== "game.wasm")
+  if (prefix || file !== "game.wasm")
     await rm(directory + "/" + file, { recursive: true });
 }
-await cp("public", directory, { recursive: true });
+const assets = directory + "/" + prefix;
+await mkdir(assets, { recursive: true });
+for (const name of await readdir("public")) {
+  const file = "public/" + name;
+  if (name === "index.html") {
+    await Bun.write(
+      directory + "/index.html",
+      rewriteEntry(await Bun.file(file).text(), prefix),
+    );
+  } else {
+    await cp(
+      file,
+      stableFiles.has(name) ? directory + "/" + name : assets + name,
+      { recursive: true },
+    );
+  }
+}
 await copyFile(
   "target/wasm32-unknown-unknown/release/mergekitchen.wasm",
-  "dist/game.wasm",
+  assets + "game.wasm",
 );
 for (const name of ["fredoka", "nunito"]) {
   const dir = "node_modules/@fontsource-variable/" + name;
   await copyFile(
     dir + "/files/" + name + "-latin-wght-normal.woff2",
-    "dist/" + name + ".woff2",
+    assets + name + ".woff2",
   );
-  await copyFile(dir + "/LICENSE", "dist/" + name + ".txt");
+  await copyFile(dir + "/LICENSE", assets + name + ".txt");
 }
-await copyFile("node_modules/lucide/LICENSE", "dist/lucide.txt");
-await copyFile("LICENSE", "dist/LICENSE");
-await copyFile("THIRD_PARTY.md", "dist/THIRD_PARTY.md");
-await bundle("main", "app", {
+await copyFile("node_modules/lucide/LICENSE", assets + "lucide.txt");
+await copyFile("LICENSE", assets + "LICENSE");
+await copyFile("THIRD_PARTY.md", assets + "THIRD_PARTY.md");
+await bundle("main", prefix + "app", {
+  __ASSET_PREFIX__: JSON.stringify("./" + prefix),
   __COMMIT__: JSON.stringify(sha),
   __VERSION__: JSON.stringify(version),
 });

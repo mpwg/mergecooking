@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { State, Engine } from "./engine";
+import { assetPath, type State, type Engine } from "./engine";
 import {
   art,
   icon,
@@ -141,7 +141,7 @@ export function shop(s: State, room: number) {
     cost = prices[room][level],
     k = stageOf(s);
   const active = upgrades[room * 5 + level];
-  const view = `<div class="preview" style="background-image:url(art/${backgrounds[room]}.webp)">${scene(s, room)}</div>`;
+  const view = `<div class="preview" style="background-image:url(${assetPath("art/" + backgrounds[room] + ".webp")})">${scene(s, room)}</div>`;
   const tabs = rooms
     .slice(0, 3)
     .map((id, i) =>

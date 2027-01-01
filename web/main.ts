@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { loadEngine, type Action, type State, type Engine } from "./engine";
+import {
+  assetPath,
+  loadEngine,
+  type Action,
+  type State,
+  type Engine,
+} from "./engine";
 import { GameStore, SaveError } from "./store";
 import { startOffline } from "./offline";
 import {
@@ -100,7 +106,7 @@ function render() {
     o.final && s.pending.length
       ? { type: "claim" as const, item: s.pending[0] }
       : nextStep(s, o.items);
-  const back = "url(art/" + backgrounds[room] + ".webp)";
+  const back = "url(" + assetPath("art/" + backgrounds[room] + ".webp") + ")";
   if (!world.dataset.room || world.dataset.room !== back) {
     world.style.backgroundImage = back;
     world.dataset.room = back;

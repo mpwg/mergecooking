@@ -84,8 +84,15 @@ interface KitchenExports extends WebAssembly.Exports {
   kitchen_length(): number;
 }
 
+declare const __ASSET_PREFIX__: string;
+export function assetPath(path: string) {
+  return (
+    (typeof __ASSET_PREFIX__ === "string" ? __ASSET_PREFIX__ : "./") + path
+  );
+}
+
 export async function loadEngine(
-  url: string | ArrayBuffer = "./game.wasm",
+  url: string | ArrayBuffer = assetPath("game.wasm"),
 ): Promise<Engine> {
   const binary =
     typeof url === "string" ? await (await fetch(url)).arrayBuffer() : url;
