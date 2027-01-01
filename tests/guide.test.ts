@@ -8,6 +8,7 @@ import {
   type State,
 } from "../web/engine";
 import { nextStep, satisfied } from "../web/guide";
+import catalog from "../web/catalog.json";
 
 function kitchen(): State {
   const board: State["board"] = Array(48).fill(null);
@@ -326,4 +327,44 @@ test("the WebAssembly kitchen reaches the first renovation in 26 seconds of idea
   const second = serveNext(engine, first);
   expect(second.coins).toBe(11);
   expect(second.now).toBe(26000);
+});
+
+test("follow hints from an empty kitchen through all three finales and the recipe book", async () => {
+  const engine = await loadKitchen();
+  let game = engine.newGame(0);
+  for (const [index, prices] of catalog.costs.entries()) {
+    const stage = index + 1;
+    for (const [step, cost] of prices.entries()) {
+      for (let guest = 0; game.coins < cost && guest < 30; guest++)
+        game = serveNext(engine, game);
+      expect(game.coins).toBeGreaterThanOrEqual(cost);
+      game = act(engine, game, { type: "upgrade", stage, level: step + 1 });
+    }
+    expect(game.orders.find((o) => o.final)?.items).toEqual(
+      catalog.finals[index],
+    );
+    game = serveNext(engine, game);
+    expect(Number(game.stage)).toBe(stage + 1);
+  }
+  expect(game.challenge.progress).toEqual([]);
+  expect(game.levels).toEqual([5, 5, 5]);
+
+  // Keep the remaining guest on the board, reserving any dish we have
+  // not encountered yet through the normal order and reward flow.
+  for (const [, name] of catalog.dishes) {
+    const item = String(name);
+    if (!game.orders.some((o) => o.items.includes(item))) {
+      game = act(engine, game, { type: "reserve", item });
+      game = serveNext(engine, game);
+    }
+    const order = game.orders.find((o) => o.items.includes(item));
+    if (!order) throw new Error(`Missing requested order for ${item}`);
+    game = act(engine, prepare(engine, game, order.items), {
+      type: "serve",
+      id: order.id,
+    });
+  }
+  expect(game.served.length).toBe(21);
+  expect(game.challenge.medals).toContain("kitchens");
+  expect(game.challenge.medals).toContain("specials");
 });
