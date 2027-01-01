@@ -4,6 +4,7 @@ import {
   art,
   icon,
   nameOf as n,
+  labelOf,
   tr as t,
   rooms,
   prices,
@@ -18,7 +19,7 @@ declare const __COMMIT__: string;
 declare const __VERSION__: string;
 const repo = "https://github.com/mpwg/mergecooking";
 export const version = (full = false) =>
-  `<span>Version ${__VERSION__} · <a target="_blank" rel="noopener" href="${repo}/commit/${__COMMIT__}">${__COMMIT__.slice(0, 12)}</a> · <a target="_blank" rel="noopener" href="${repo}${full ? "/tree/" + __COMMIT__ : ""}">${full ? t("Quellcode", "Source code") + " (AGPL-3.0-or-later)" : "Repository"}</a></span>`;
+  `<span>Version ${__VERSION__} · <a target="_blank" rel="noopener" href="${repo}/commit/${__COMMIT__}">${__COMMIT__.slice(0, 12)}</a> · <a target="_blank" rel="noopener" href="${repo}${full ? "/tree/" + __COMMIT__ : ""}">${full ? t("sourceCode") + " (AGPL-3.0-or-later)" : "Repository"}</a></span>`;
 export const btn = (act: string, label: string, cls = "", a11y = "") =>
   `<button type="button" class="${cls}" data-act="${act}"${a11y ? ' aria-label="' + a11y + '" title="' + a11y + '"' : ""}>${label}</button>`;
 export const guest = (i: number) =>
@@ -31,123 +32,64 @@ export const slot = (s: State, i: number) =>
 export const timer = (ts: number) =>
   `<time data-until="${ts}">${clock(ts)}</time>`;
 export function nextText(s: State, step: Step | null): string {
-  if (!step)
-    return t(
-      "Alles fertig! Serviere die Bestellung.",
-      "All done! Serve the order.",
-    );
+  if (!step) return t("readyToServe");
   switch (step.type) {
     case "produce": {
-      const tips: Record<string, string> = {
-        Ähre: "Tippe auf den Kornkorb für eine Ähre.",
-        Apfel: "Hol einen Apfel aus der Obstkiste.",
-        Erdbeere: "Hol eine Erdbeere aus der Obstkiste.",
-        Milch: "Tippe auf die Milchkanne für Milch.",
-        Tomate: "Hol eine Tomate aus dem Gemüsekorb.",
-        Karotte: "Hol eine Karotte aus dem Gemüsekorb.",
+      const hints: Record<string, string> = {
+        Ähre: t("wheat"),
+        Apfel: t("apple"),
+        Erdbeere: t("berry"),
+        Milch: t("milk"),
+        Tomate: t("tomato"),
+        Karotte: t("carrot"),
       };
-      return t(
-        tips[step.item],
-        "Tap the " +
-          n(step.source).toLowerCase() +
-          " for " +
-          n(step.item).toLowerCase() +
-          ".",
-      );
+      return hints[step.item];
     }
     case "configure":
-      return t("Wechsle die Sorte zu ", "Switch to ") + n(step.item) + ".";
+      return t("switchTo", { item: n(step.item) });
     case "move": {
       const id = slot(s, step.from)!,
         target = slot(s, step.to);
-      if (step.from >= 48)
-        return (
-          t("Öffne das Lager und wähle ", "Open storage and select ") +
-          n(id) +
-          "."
-        );
-      if (step.to >= 48)
-        return t(
-          "Lege die Zutat ins Lager.",
-          "Move the ingredient into storage.",
-        );
-      if (target === id)
-        return (
-          t(
-            "Verbinde zwei gleiche Zutaten.",
-            "Merge two matching ingredients.",
-          ) +
-          " " +
-          n(id) +
-          " + " +
-          n(id)
-        );
-      if (target)
-        return (
-          t("Lege die Zutat ins Gerät.", "Add the ingredient.") +
-          " " +
-          n(id) +
-          " → " +
-          n(target)
-        );
-      return t(
-        "Verschiebe die Zutat auf ein freies Feld.",
-        "Move the ingredient to an empty tile.",
-      );
+      if (step.from >= 48) return t("pickStored", { item: n(id) });
+      if (step.to >= 48) return t("storeIngredient");
+      if (target === id) return t("mergePair") + " " + n(id) + " + " + n(id);
+      if (target) return t("addIngredient") + " " + n(id) + " → " + n(target);
+      return t("moveIngredient");
     }
     case "cook":
-      return (
-        n(step.device) +
-        t(" starten für ", " · Start cooking ") +
-        n(step.recipe) +
-        "."
-      );
+      return t("startCooking", {
+        device: n(step.device),
+        item: n(step.recipe),
+      });
     case "unload":
-      return (
-        n(step.device) +
-        t(" öffnen und Zutat herausnehmen.", " · Remove the ingredient.")
-      );
+      return t("removeIngredient", { device: n(step.device) });
     case "collect":
-      return (
-        n(step.device) +
-        t(" öffnen und ", " · ") +
-        (slot(s, step.to) === step.device
-          ? t("weiterkochen.", "Continue cooking.")
-          : t("Gericht abholen.", "Collect your dish."))
-      );
+      return slot(s, step.to) === step.device
+        ? t("continueCooking", { device: n(step.device) })
+        : t("collectDish");
     case "wait":
-      return (
-        n(step.unit) +
-        t(" ist gleich bereit.", " is almost ready.") +
-        " " +
-        timer(step.until)
-      );
+      return t("almostReady", { unit: n(step.unit) }) + " " + timer(step.until);
     case "claim":
-      return (
-        n(step.item) + t(" steht zur Abholung bereit.", " is ready to place.")
-      );
+      return t("readyToPlace", { unit: n(step.item) });
     case "space":
-      return t(
-        "Schaffe Platz im Lager oder auf dem Brett.",
-        "Make space in storage or on the board.",
-      );
+      return t("makeSpace");
     case "locked":
-      return t("Eröffne das nächste Lokal.", "Open the next restaurant.");
+      return t("openNext");
   }
 }
 function order(s: State, o: Order, active: boolean) {
   const done = satisfied(s, o.items);
   const ready = done.every(Boolean) && !(o.final && s.pending.length);
   const label = titleOf(o.items);
-  const show = o.final ? t("Finale", "Finale") : t("Bestellung", "Order");
+  const show = o.final ? t("finale") : t("order");
   return `<article class="ticket ${active ? "chosen" : ""} ${ready ? "finished" : ""} ${o.final ? "final" : ""}">
  ${guest(((o.id + 1) % 3) + 1)}
  <div class="paper"><div class="ribbon">${show}</div>
  <button class="wish" data-act="order:${o.id}" aria-label="${show} · ${label}">
  <span class="dish">${o.items.map((id, i) => "<span>" + art(id) + (done[i] ? "<em>" + icon("Check", 14) + "</em>" : "") + "</span>").join("")}</span>
- <b>${label}</b>${cash("+" + o.reward)}
+ <b>${o.items.map(labelOf).join(" + ")}</b>${cash("+" + o.reward)}
  </button>
- ${ready ? `<button class="green cta" data-act="serve:${o.id}" data-serve="${o.id}">${icon("Check", 18)}${t("Servieren", "Serve")}</button>` : btn("order:" + o.id, icon("BookOpen", 18) + t("Rezept", "Recipe"), "teal cta")}
+ ${ready ? `<button class="green cta" data-act="serve:${o.id}" data-serve="${o.id}">${icon("Check", 18)}${t("serve")}</button>` : btn("order:" + o.id, icon("BookOpen", 18) + t("recipe"), "teal cta")}
  </div></article>`;
 }
 export function equipment(s: State, id: string) {
@@ -181,10 +123,10 @@ export function cell(
   const choices = src && ingredients.find((a) => a[0] === id)?.[2];
   const label =
     (idx >= 48
-      ? t("Fach ", "Slot ") + (idx - 47)
+      ? t("slot") + (idx - 47)
       : "ABCDEF"[idx % 6] + (1 + Math.floor(idx / 6))) +
     " · " +
-    (id ? n(id) : t("Leer", "Empty")) +
+    (id ? n(id) : t("empty")) +
     (src ? " · " + src.charges + "/" + src.capacity + " · " + n(src.item) : "");
   const extra =
     choices && choices.length > 1 && src
@@ -192,7 +134,7 @@ export function cell(
           "switch:" + id,
           art(src.item) + icon("ArrowRightLeft", 11),
           "switch",
-          t("Sorte wechseln", "Switch item") + " · " + n(src.item),
+          t("switchItem") + " · " + n(src.item),
         )
       : "";
   return `<div class="tile"><button type="button" class="cell ${id ? "has" : ""} ${sel === idx ? "selected" : ""} ${targets.has(idx) ? "target" : ""} ${highlight === idx ? "hinted" : ""}" data-slot="${idx}" data-item="${id || ""}" aria-label="${label}" aria-pressed="${sel === idx}">${id ? equipment(s, id) : ""}</button>${extra}</div>`;
@@ -201,9 +143,9 @@ export function chrome(s: State, room: number) {
   const stage = stageOf(s),
     level = s.levels[stage];
   return `<header>
- ${btn("shop", art("Laden") + `<span>${n(rooms[room])}<small>${s.stage === 4 ? n(rooms[3]) : t("Ausbau", "Progress") + " " + level * 20 + " %"}</small></span>` + icon("ChevronDown", 18), "location")}
+ ${btn("shop", art("Laden") + `<span>${n(rooms[room])}<small>${s.stage === 4 ? n(rooms[3]) : t("progress") + " " + level * 20 + " %"}</small></span>` + icon("ChevronDown", 18), "location")}
  <h1>${art("Mütze")}<span>Merge</span>Kitchen</h1>
- <div class="utilities"><span class="balance">${art("Münze")}<b id="coins">${s.coins}</b></span>${btn("help", icon("CircleHelp", 26), "round", t("Hilfe", "Help"))}${btn("settings", icon("Settings", 25), "round", t("Einstellungen", "Settings"))}</div></header>`;
+ <div class="utilities"><span class="balance">${art("Münze")}<b id="coins">${s.coins}</b></span>${btn("help", icon("CircleHelp", 26), "round", t("help"))}${btn("settings", icon("Settings", 25), "round", t("settings"))}</div></header>`;
 }
 export function side(s: State) {
   const k = stageOf(s),
@@ -216,13 +158,13 @@ export function side(s: State) {
  <span class="awning"></span>
  ${
    level < 5
-     ? `<span class="caption">${t("Nächster Ausbau", "Next upgrade")}</span>${art(item)}<b>${n(item)}</b>
+     ? `<span class="caption">${t("nextUpgrade")}</span>${art(item)}<b>${n(item)}</b>
  <span class="meter"><i style="width:${Math.min(100, (s.coins * 100) / cost)}%"></i>${cash(s.coins + " / " + cost)}</span>
- <span class="cta ${can ? "green" : "gold"}">${art("Hammer")}${t("Ausbauen", "Upgrade")}</span>`
-     : `${art("Pokal")}<b>${s.stage === 4 ? n(rooms[3]) : t("Finale", "Finale")}</b><span class="cta gold">${t("Ansehen", "View")}</span>`
+ <span class="cta ${can ? "green" : "gold"}">${art("Hammer")}${t("upgrade")}</span>`
+     : `${art("Pokal")}<b>${s.stage === 4 ? n(rooms[3]) : t("finale")}</b><span class="cta gold">${t("view")}</span>`
  }
  </button>
- <nav>${btn("book", art("Rezepte") + n("Rezepte"))}${btn("storage", art("Lager") + n("Lager") + (s.pending.length ? "<em>!</em>" : ""))}${btn("shop", art("Hammer") + t("Ausbau", "Upgrade") + (can ? "<em>!</em>" : ""), "mobile")}${btn("help", icon("CircleHelp", 33) + t("Hilfe", "Help"), "mobile")}</nav>
+ <nav>${btn("book", art("Rezepte") + n("Rezepte"))}${btn("storage", art("Lager") + n("Lager") + (s.pending.length ? "<em>!</em>" : ""))}${btn("shop", art("Hammer") + t("progress") + (can ? "<em>!</em>" : ""), "mobile")}${btn("help", icon("CircleHelp", 33) + t("help"), "mobile")}</nav>
  </aside>`;
 }
 export function highlight(s: State, step: Step | null, sel: number | null) {
@@ -251,12 +193,12 @@ export function layout(
   const mark = tips ? highlight(s, step, sel) : -1;
   const guide =
     sel !== null
-      ? `<div class="held">${art(slot(s, sel)!)}<b>${message}</b>${btn("inspect:" + slot(s, sel), icon("Info"), "round", t("Herkunft", "Origin"))}${btn("storage", icon("PackageOpen"), "round", n("Lager"))}${btn("discard", icon("Trash2"), "round", t("Entfernen", "Remove"))}${btn("cancel", icon("X"), "round", t("Abbrechen", "Cancel"))}</div>`
+      ? `<div class="held">${art(slot(s, sel)!)}<b>${message}</b>${btn("inspect:" + slot(s, sel), icon("Info"), "round", t("origin"))}${btn("storage", icon("PackageOpen"), "round", n("Lager"))}${btn("discard", icon("Trash2"), "round", t("remove"))}${btn("cancel", icon("X"), "round", t("cancel"))}</div>`
       : btn(
           "hint",
           guest(0) +
             "<span>" +
-            (tips ? message : t("Tipp anzeigen", "Show hint")) +
+            (tips ? message : t("showHint")) +
             "</span>" +
             icon("ChevronRight"),
           "tip",
@@ -266,11 +208,11 @@ export function layout(
     `<section class="play">
  <div id="orders" class="count${s.orders.length}">${s.orders.map((o) => order(s, o, o.id === focused)).join("")}</div>
  <div class="center">
- <div class="wood"><div id="board" aria-label="${t("Spielfeld", "Board")}">${s.board.map((item, i) => cell(s, i, item, sel, mark, targets)).join("")}</div></div></div>
- <div class="guide">${guide}${s.undo ? btn("undo", icon("RotateCcw") + t("Zurück", "Undo"), "undo") : ""}</div>
+ <div class="wood"><div id="board" aria-label="${t("board")}">${s.board.map((item, i) => cell(s, i, item, sel, mark, targets)).join("")}</div></div></div>
+ <div class="guide">${guide}${s.undo ? btn("undo", icon("RotateCcw") + t("undo"), "undo") : ""}</div>
  ${side(s)}
  </section>
- <footer><a class="all" href="https://games.gehri.xyz/">${icon("Grid2x2", 16)}${t("Alle Spiele", "All games")}</a>${version()}</footer>`
+ <footer><a class="all" href="https://games.gehri.xyz/">${icon("Grid2x2", 16)}${t("allGames")}</a>${version()}</footer>`
   );
 }
 export function fits(id: string, parts: string[]) {

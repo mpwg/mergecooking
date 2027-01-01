@@ -121,3 +121,63 @@ test("full recipe and appliance instructions, recovery after cancelling a drag",
   await tile(page, "Ofen").click();
   await expect(page.locator("dialog")).toContainText("Start");
 });
+
+test("tiny phones keep all three guest cards below the header and show the final guest", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("./");
+  await page.waitForSelector("#board");
+  await page.evaluate(
+    async () =>
+      new Promise<void>((resolve, reject) => {
+        const o = indexedDB.open("mergekitchen", 1);
+        o.onsuccess = () => {
+          const db = o.result;
+          const tx = db.transaction("games", "readwrite");
+          const store = tx.objectStore("games");
+          const read = store.get("current");
+          read.onsuccess = () => {
+            const v = read.result;
+            Object.assign(v.state.sources.Kornkorb, {
+              capacity: 8,
+              charges: 8,
+            });
+            Object.assign(v.state, {
+              levels: [5, 0, 0],
+              delivered: 10,
+              nextId: 14,
+              orders: [
+                { id: 11, items: ["Erdbeerschale"], final: false, reward: 2 },
+                { id: 12, items: ["Käsestulle"], final: false, reward: 7 },
+                { id: 13, items: ["Apfelstrudel"], reward: 8, final: true },
+              ],
+            });
+            store.put(v, "current");
+          };
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onabort = () => reject(tx.error);
+        };
+      }),
+  );
+  await page.reload();
+  await expect(page.locator("#orders .final")).toBeVisible();
+  await expect(page.locator("#orders .final .ribbon")).toBeVisible();
+  const y = await page
+    .locator("#orders")
+    .evaluate((el) => el.getBoundingClientRect().top);
+  expect(y).toBeGreaterThanOrEqual(43);
+});
+test("the recipe book gives long German compounds a natural line break", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("./");
+  await page.locator("[data-act=book]").click();
+  await expect(
+    page.locator('[data-act="recipe:Tomatencremesuppe"] wbr').first(),
+  ).toBeAttached();
+});

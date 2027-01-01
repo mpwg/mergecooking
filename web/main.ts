@@ -136,22 +136,16 @@ function show(html: string, id: string) {
 }
 function message(code: string) {
   const messages: Record<string, string> = {
-    full: t(
-      "Kein Platz. Verbinde ein Paar oder nutze das Lager.",
-      "No room. Merge a pair or use storage.",
-    ),
-    empty: t("Die Quelle lädt nach.", "This source is recharging."),
-    busy: t("Das Gerät arbeitet noch.", "This appliance is busy."),
-    locked: t("Das ist noch nicht verfügbar.", "Not available yet."),
-    funds: t("Dafür fehlen noch Münzen.", "Earn more coins first."),
-    notReady: t("Noch nicht fertig.", "Not ready yet."),
-    order: t("Bitte prüfe die Bestellung.", "Check the order."),
-    incompatible: t("Wähle ein passendes Ziel.", "Choose a matching target."),
+    full: t("full"),
+    empty: t("emptySource"),
+    busy: t("busy"),
+    locked: t("locked"),
+    funds: t("funds"),
+    notReady: t("notReady"),
+    order: t("checkOrder"),
+    incompatible: t("mismatch"),
   };
-  return (
-    messages[code] ??
-    t("Dieser Zug ist nicht möglich.", "That move is unavailable.")
-  );
+  return messages[code] ?? t("invalidAction");
 }
 function blocked(error: unknown) {
   frozen = true;
@@ -159,23 +153,13 @@ function blocked(error: unknown) {
   const corrupted = error instanceof SaveError && error.code === "damaged";
   show(
     '<div class="dcontent"><h2 id="modalTitle">' +
-      t("Spielstand", "Saved game") +
+      t("saveTitle") +
       "</h2><p>" +
-      (corrupted
-        ? t(
-            "Der Spielstand ist nicht lesbar. Das Original bleibt erhalten.",
-            "This save cannot be read. The original is preserved.",
-          )
-        : t(
-            "Speichern nicht möglich. Prüfe den freien Speicher und versuche es erneut.",
-            "Storage unavailable. Check your free space and retry.",
-          )) +
+      (corrupted ? t("damagedSave") : t("writeFailed")) +
       "</p>" +
       btn(
         recover ? "recover" : "retry",
-        recover
-          ? t("Sicherung laden", "Restore backup")
-          : t("Erneut versuchen", "Retry"),
+        recover ? t("restore") : t("retry"),
         "cta teal",
       ) +
       "</div>",
@@ -199,12 +183,7 @@ async function commit(next: State) {
         selected = null;
         close();
         render();
-        toast(
-          t(
-            "Spielstand aus anderem Fenster geladen.",
-            "Progress loaded from another tab.",
-          ),
-        );
+        toast(t("loadedTab"));
       } catch (error) {
         blocked(error);
       }
@@ -235,8 +214,8 @@ async function apply(action: Action) {
       sound(760);
       toast(
         s.stage !== old.stage
-          ? n(rooms[s.stage - 1]) + t(" eröffnet!", " unlocked!")
-          : "+" + (s.coins - old.coins) + t(" Münzen", " coins"),
+          ? t("unlocked", { room: n(rooms[s.stage - 1]) })
+          : t("coins", { amount: String(s.coins - old.coins) }),
       );
     } else if (action.type === "upgrade") {
       sound(690);
@@ -271,12 +250,7 @@ async function choose(i: number) {
       return;
     }
     if (item && s.sources[item]) {
-      toast(
-        t(
-          "Wähle die zweite Zutat oder tippe erneut auf die erste.",
-          "Select the second ingredient or tap the first again.",
-        ),
-      );
+      toast(t("selectSecond"));
       return;
     }
     if (await apply({ type: "move", from: selected, to: i })) {
@@ -395,11 +369,7 @@ async function command(act: string) {
     case "reserve":
       if (await apply({ type: "reserve", item: s.reserved === x ? null : x })) {
         close();
-        toast(
-          s.reserved
-            ? t("Vorgemerkt", "Next request") + " · " + n(x)
-            : t("Vormerkung entfernt", "Request cleared"),
-        );
+        toast(s.reserved ? t("nextRequest") + " · " + n(x) : t("cleared"));
       }
       break;
     case "claim":
@@ -478,15 +448,11 @@ async function command(act: string) {
       if (selected !== null)
         show(
           panels.frame(
-            t("Entfernen?", "Remove?"),
+            t("discardTitle"),
             "<p>" +
-              n(slot(s, selected)!) +
-              t(
-                " entfernen? Du kannst das bis zum nächsten Zug rückgängig machen.",
-                " will be removed. You can undo this until the next move.",
-              ) +
+              t("discardPrompt", { item: n(slot(s, selected)!) }) +
               "</p>" +
-              btn("remove", t("Entfernen", "Remove"), "cta gold"),
+              btn("remove", t("remove"), "cta gold"),
           ),
           "discard",
         );
@@ -539,7 +505,7 @@ async function run(work: () => Promise<unknown>) {
     await work();
   } catch (e) {
     console.error(e);
-    toast(t("Aktion fehlgeschlagen.", "Action failed."));
+    toast(t("failed"));
   } finally {
     busy = false;
   }

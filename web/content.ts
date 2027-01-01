@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { translate, type Message } from "./messages";
 import data from "./catalog.json";
 import {
   Settings,
@@ -176,7 +177,42 @@ export function language(german: boolean) {
   remember("language", de ? "de" : "en");
 }
 export const nameOf = (x: string) => (de ? x : english[x] || x);
-export const tr = (german: string, english: string) => (de ? german : english);
+export const tr = (key: Message, params?: Record<string, string>) =>
+  translate(key, de, params);
 export const titleOf = (ids: string[]) => ids.map(nameOf).join(" + ");
 export const clock = (ts: number) =>
   Math.max(0, Math.ceil((ts - Date.now()) / 1000)) + " s";
+
+// Break only between words in compound labels, including on narrow cards.
+// Keep plain names for speech, programmatic labels and saved identifiers.
+const breaks: Record<string, string> = {
+  Erdbeerschale: "Erdbeer|schale",
+  Tomatencremesuppe: "Tomaten|creme|suppe",
+  Karottensuppe: "Karotten|suppe",
+  Apfelstrudel: "Apfel|strudel",
+  Beerenkuchen: "Beeren|kuchen",
+  Gemüseeintopf: "Gemüse|eintopf",
+  Ofengemüse: "Ofen|gemüse",
+  Karottensaft: "Karotten|saft",
+  Beerenauflauf: "Beeren|auflauf",
+  Marktsmoothie: "Markt|smoothie",
+  Beerenplunder: "Beeren|plunder",
+  Beerenshake: "Beeren|shake",
+  Tomatenstücke: "Tomaten|stücke",
+  Karottenstücke: "Karotten|stücke",
+  Tomatenpüree: "Tomaten|püree",
+  Beerenpüree: "Beeren|püree",
+  Apfelstücke: "Apfel|stücke",
+  Käsetasche: "Käse|tasche",
+  Leuchtschild: "Leucht|schild",
+  Marktschirm: "Markt|schirm",
+  Obsttheke: "Obst|theke",
+  Lichterkette: "Lichter|kette",
+  Kupferregal: "Kupfer|regal",
+  Kräuterfenster: "Kräuter|fenster",
+  Gemüsetisch: "Gemüse|tisch",
+  Familientisch: "Familien|tisch",
+  Mehlregal: "Mehl|regal",
+};
+export const labelOf = (id: string) =>
+  de && breaks[id] ? breaks[id].split("|").join("<wbr>") : nameOf(id);

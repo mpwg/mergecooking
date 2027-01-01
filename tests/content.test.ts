@@ -18,3 +18,21 @@ test("all reachable food, machines, guests and upgrades have artwork and English
   }
   expect(content!.upgrades).toHaveLength(15);
 });
+test("locales use the same named placeholders and complete tutorial prompts", async () => {
+  const catalog = await import("../web/messages").catch(() => null);
+  expect(catalog).toBeTruthy();
+  const messages = catalog!.messages;
+  for (const [key, pair] of Object.entries(messages)) {
+    const [german, english] = pair;
+    const fields = (s: string) => s.match(/\{[a-z]+\}/gi)?.sort() ?? [];
+    expect(german.trim(), key).toBeTruthy();
+    expect(english.trim(), key).toBeTruthy();
+    expect(fields(english), key).toEqual(fields(german));
+  }
+  expect(
+    catalog!.translate("startCooking", true, {
+      device: "Ofen",
+      item: "Brötchen",
+    }),
+  ).toBe("Starte den Ofen für Brötchen.");
+});
