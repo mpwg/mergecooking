@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { State } from "./engine";
-import catalog from "./catalog.json";
+import catalog from "./catalog.json" with { type: "json" };
 
 export type Step =
   | { type: "produce"; source: string; item: string }

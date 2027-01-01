@@ -1,0 +1,26 @@
+{
+  "name": "MergeKitchen",
+  "short_name": "MergeKitchen",
+  "id": "/mergekitchen/",
+  "start_url": "/mergekitchen/",
+  "scope": "/mergekitchen/",
+  "display": "standalone",
+  "theme_color": "#8e4328",
+  "background_color": "#ffe7ba",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "games": {
+    "de": "Verbinde Zutaten, backe Brötchen und bediene deine Gäste. Baue drei gemütliche Lokale aus und sammle alle Rezepte.",
+    "en": "Merge ingredients, bake bread and serve your guests. Upgrade three cozy restaurants and collect every recipe."
+  }
+}

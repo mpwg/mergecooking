@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { test, expect, type Page } from "@playwright/test";
+const tile = (page: Page, x: string) =>
+  page.locator('#board [data-item="' + x + '"]');
+async function pair(page: Page, item: string, drag = false) {
+  let match = tile(page, item);
+  if (drag) await match.first().dragTo(match.nth(1));
+  else {
+    await match.first().click();
+    await match.nth(1).click();
+  }
+}
+async function bake(page: Page) {
+  await tile(page, "Teig").click();
+  await tile(page, "Ofen").click();
+  await page.locator('[data-cook="Brötchen"]').click();
+  await expect(page.locator("[data-serve]")).toHaveCount(0);
+  await expect(page.locator("[data-serve]")).toBeVisible({ timeout: 11500 });
+}
+test("a bun is made using both gestures and paid exactly once after a cold start", async ({
+  page,
+  context,
+}) => {
+  await page.goto("./");
+  await expect(page.locator("#board button.cell")).toHaveCount(48);
+  await tile(page, "Kornkorb").click();
+  await tile(page, "Ähre").click();
+  await tile(page, "Kornkorb").click();
+  await expect(tile(page, "Ähre")).toHaveCount(1);
+  await tile(page, "Ähre").click();
+  for (let i = 0; i < 3; i++) await tile(page, "Kornkorb").click();
+  await pair(page, "Ähre", true);
+  await pair(page, "Ähre");
+  await pair(page, "Mehl");
+  await bake(page);
+  await page.locator("[data-serve]").click();
+  await expect(page.locator("#coins")).toHaveText("4");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator("#coins")).toHaveText("4");
+  await expect(page.locator("#orders")).toContainText("Käsestulle");
+  await expect(page.locator("[data-serve]")).toHaveCount(0);
+});
+test("support panels, source selection, book, storage and language", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.locator('[data-act="book"]').click();
+  await expect(page.locator("dialog")).toContainText("Apfelstrudel");
+  await page.keyboard.press("Escape");
+  await page.locator('[data-act="switch:Obstkiste"]').click();
+  await tile(page, "Obstkiste").click();
+  await tile(page, "Erdbeere").click();
+  await page.locator('.held [data-act="storage"]').click();
+  await page.locator('[data-slot="48"]').click();
+  await page.locator('nav [data-act="storage"]').click();
+  await expect(page.locator("dialog")).toContainText("1 / 12");
+  await page.keyboard.press("Escape");
+  await page.locator('header [data-act="shop"]').click();
+  await expect(page.locator("dialog")).toContainText("Auslage");
+  await page.keyboard.press("Escape");
+  await page.locator('[data-act="settings"]').click();
+  await page.locator('[data-act="en"]').click();
+  await page.reload();
+  await expect(page.locator("#orders")).toContainText("Bread roll");
+  await expect(page.locator("footer")).toContainText("All games");
+});
+test("small screens keep the board and navigation in reach in both orientations", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.waitForSelector("#board");
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [
+    [320, 568],
+    [360, 740],
+    [390, 844],
+    [844, 390],
+    [1024, 768],
+    [1366, 768],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const geometry = await page.evaluate(() => {
+      const rect = (css: string) =>
+        document.querySelector(css)!.getBoundingClientRect();
+      return {
+        scroll: document.body.scrollWidth,
+        first: rect(".cell").width,
+        bottom: rect(".all").bottom,
+        board: rect(".wood").bottom,
+      };
+    });
+    expect.soft(geometry.scroll, width + " width").toBeLessThanOrEqual(width);
+    expect.soft(geometry.first, width + " tile").toBeGreaterThanOrEqual(39);
+    expect
+      .soft(geometry.bottom, width + " navigation")
+      .toBeLessThanOrEqual(height + 1);
+    expect
+      .soft(geometry.board, width + " board")
+      .toBeLessThanOrEqual(height + 1);
+  }
+});
+test("full recipe and appliance instructions, recovery after cancelling a drag", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await expect(page.locator(".guide")).toContainText("Tippe auf den Kornkorb");
+  await page.locator(".wish").click();
+  await expect(page.locator("dialog")).toContainText("Teig");
+  await page.keyboard.press("Escape");
+  await tile(page, "Kornkorb").click();
+  const grain = tile(page, "Ähre");
+  await grain.hover();
+  await page.mouse.down();
+  await page.mouse.move(8, 10, { steps: 4 });
+  await page.mouse.up();
+  await expect(grain).toHaveAttribute("aria-pressed", "false");
+  await tile(page, "Ofen").click();
+  await expect(page.locator("dialog")).toContainText("Start");
+});
