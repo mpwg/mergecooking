@@ -23,10 +23,11 @@ test.describe("Play the campaign", () => {
     // the browser game go through normal controls, including every purchase.
     const binary = new Uint8Array(await readFile(asset("game.wasm")));
     const engine = await loadEngine(binary.buffer);
+    // Only fix the wall clock. WebKit needs animation frames to check that
+    // controls are stable before clicking, even while kitchen time is frozen.
     const start = Date.UTC(2026, 0, 1);
-    await page.clock.install({ time: start });
-    await page.clock.pauseAt(start + 1000);
-    let game = engine.newGame(start + 1000);
+    await page.clock.setFixedTime(start);
+    let game = engine.newGame(start);
     const dialog = page.locator("dialog");
     const balance = page.locator("#coins");
     const cell = (slot: number) => page.locator(`#board [data-slot="${slot}"]`);
@@ -72,13 +73,19 @@ test.describe("Play the campaign", () => {
           return;
         }
         switch (step.type) {
-          case "wait":
-            // Advance past the deadline and allow one normal timer cycle
-            // to display the finished dish, even after a page reload.
-            await page.clock.fastForward(step.until - game.now);
-            await page.clock.runFor(250);
-            advance({ type: "tick" }, step.until + 250);
+          case "wait": {
+            await page.clock.setFixedTime(step.until);
+            advance({ type: "tick" }, step.until);
+            // Wait for the real UI timer to render the new kitchen state.
+            const unit = machine(step.unit);
+            const supply = game.sources[step.unit];
+            if (supply)
+              await expect(unit.locator(".charges")).toHaveText(
+                String(supply.charges),
+              );
+            else await expect(unit.locator(".complete")).toBeVisible();
             continue;
+          }
           case "produce":
             await machine(step.source).click();
             break;
