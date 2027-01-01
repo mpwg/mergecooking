@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::{CATALOG, Rule, Slot, State};
+use super::{CATALOG, Rule, Slot, State, kitchen::INTERVAL};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) const MENUS: [[&str; 2]; 3] = [
@@ -14,6 +14,7 @@ pub(super) const MENUS: [[&str; 2]; 3] = [
 struct Supply {
     inventory: Vec<String>,
     demand: BTreeMap<String, u64>,
+    cooking: BTreeMap<String, u64>,
 }
 
 #[derive(Default)]
@@ -25,6 +26,7 @@ struct Delay {
 
 impl Supply {
     fn new(game: &State) -> Self {
+        let mut cooking = BTreeMap::new();
         let mut inventory: Vec<_> = game
             .board
             .iter()
@@ -36,10 +38,13 @@ impl Supply {
             inventory.extend(d.inputs.iter().cloned());
             if d.ready {
                 inventory.extend(d.recipe.iter().cloned());
+            } else if let (Some(recipe), Some(deadline)) = (&d.recipe, d.ready_at) {
+                cooking.insert(recipe.clone(), deadline);
             }
         }
         Self {
             inventory,
+            cooking,
             ..Self::default()
         }
     }
@@ -49,16 +54,22 @@ impl Supply {
             self.inventory.swap_remove(i);
             return Ok(());
         }
+        // The ingredients in a running recipe have already been spent.
+        // Reserve that single future output, not another batch of ingredients.
+        if let Some(deadline) = self.cooking.remove(item) {
+            delay.wait = delay.wait.max(deadline.saturating_sub(game.now));
+            return Ok(());
+        }
         if let Some((name, _)) = CATALOG.source_for(item) {
             let s = game.sources.get(name).ok_or("locked")?;
             let units = self.demand.entry(name.to_owned()).or_default();
             *units += 1;
             let missing = units.saturating_sub(u64::from(s.charges));
             if missing > 0 {
-                let next = s.next_at.unwrap_or(game.now + crate::kitchen::INTERVAL);
+                let next = s.next_at.unwrap_or(game.now + INTERVAL);
                 delay.wait = delay
                     .wait
-                    .max(next.saturating_sub(game.now) + (missing - 1) * crate::kitchen::INTERVAL);
+                    .max(next.saturating_sub(game.now) + (missing - 1) * INTERVAL);
             }
             return Ok(());
         }
@@ -170,7 +181,7 @@ impl State {
                             .copied()
                             .unwrap_or(0)
                     } else {
-                        u32::from(r.stage != self.stage)
+                        u32::from(r.stage != self.stage || self.last_offered.contains_key(&r.item))
                     }
                 })
                 .min()

@@ -217,3 +217,36 @@ fn tutorial_records_each_device_once() {
     }
     assert_eq!(s.tutorials, ["Ofen"]);
 }
+
+#[test]
+fn shortest_wait_includes_work_already_in_the_oven() {
+    let mut s = start();
+    s.orders.clear();
+    for basket in ["Kornkorb", "Obstkiste"] {
+        let source = s.sources.get_mut(basket).unwrap();
+        source.charges = 0;
+        source.next_at = Some(6000);
+    }
+    let oven = s.devices.get_mut("Ofen").unwrap();
+    oven.recipe = Some("Brötchen".into());
+    oven.ready_at = Some(1000);
+    s.fill_orders().unwrap();
+    // The roll is a second away. New berries take twelve seconds.
+    assert_eq!(s.orders[0].items, ["Brötchen"]);
+    // The same output must not also be promised to a cheese toast.
+    assert_eq!(s.orders[1].items, ["Erdbeerschale"]);
+}
+
+#[test]
+fn older_recipes_return_after_all_new_dishes_have_been_seen() {
+    let mut s = start();
+    s.stage = 2;
+    s.install("Mixer", 33);
+    s.orders.clear();
+    s.last_offered.clear();
+    for r in CATALOG.dishes.iter().filter(|r| r.stage == 2) {
+        s.last_offered.insert(r.item.clone(), 2);
+    }
+    s.fill_orders().unwrap();
+    assert_eq!(s.orders[0].items, ["Brötchen"]);
+}
