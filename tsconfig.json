@@ -2,17 +2,11 @@
   "compilerOptions": {
     "strict": true,
     "noEmit": true,
-    "lib": [
-      "ESNext",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "target": "esnext",
     "module": "preserve",
     "moduleResolution": "bundler",
-    "types": [
-      "bun"
-    ],
+    "types": ["bun"],
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true

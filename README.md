@@ -72,3 +72,5 @@ Build before running the Bun tests. They read the packaged files and play a guid
 | `scripts/`, `tests/`                          | Build and development tools, unit tests and browser scenarios                             |
 
 The project is licensed under [AGPL-3.0-or-later](LICENSE). See [third-party notices](THIRD_PARTY.md) and [art production notes](ART.md). The [verification workflow](.github/workflows/check.yml) builds and tests locally on its runner. It has no publishing step.
+
+See the [local acceptance report](docs/qa/README.md) for tested flows, screenshots, performance samples and outstanding device checks.
