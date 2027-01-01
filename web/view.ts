@@ -140,8 +140,7 @@ export function cell(
   return `<div class="tile"><button type="button" class="cell ${id ? "has" : ""} ${sel === idx ? "selected" : ""} ${targets.has(idx) ? "target" : ""} ${highlight === idx ? "hinted" : ""}" data-slot="${idx}" data-item="${id || ""}" aria-label="${label}" aria-pressed="${sel === idx}">${id ? equipment(s, id) : ""}</button>${extra}</div>`;
 }
 export function chrome(s: State, room: number) {
-  const stage = stageOf(s),
-    level = s.levels[stage];
+  const level = s.levels[room];
   return `<header>
  ${btn("shop", art("Laden") + `<span>${n(rooms[room])}<small>${s.stage === 4 ? n(rooms[3]) : t("progress") + " " + level * 20 + " %"}</small></span>` + icon("ChevronDown", 18), "location")}
  <h1>${art("Mütze")}<span>Merge</span>Kitchen</h1>
@@ -154,7 +153,7 @@ export function side(s: State) {
     item = upgrades[k * 5 + level],
     can = s.coins >= cost;
   return `<aside class="right">
- <button class="shop paper" data-act="shop">
+ <button class="shop paper" data-act="upgradeRoom">
  <span class="awning"></span>
  ${
    level < 5
@@ -164,7 +163,7 @@ export function side(s: State) {
      : `${art("Pokal")}<b>${s.stage === 4 ? n(rooms[3]) : t("finale")}</b><span class="cta gold">${t("view")}</span>`
  }
  </button>
- <nav>${btn("book", art("Rezepte") + n("Rezepte"))}${btn("storage", art("Lager") + n("Lager") + (s.pending.length ? "<em>!</em>" : ""))}${btn("shop", art("Hammer") + t("progress") + (can ? "<em>!</em>" : ""), "mobile")}${btn("help", icon("CircleHelp", 33) + t("help"), "mobile")}</nav>
+ <nav>${btn("book", art("Rezepte") + n("Rezepte"))}${btn("storage", art("Lager") + n("Lager") + (s.pending.length ? "<em>!</em>" : ""))}${btn("upgradeRoom", art("Hammer") + t("progress") + (can ? "<em>!</em>" : ""), "mobile")}${btn("help", icon("CircleHelp", 33) + t("help"), "mobile")}</nav>
  </aside>`;
 }
 export function highlight(s: State, step: Step | null, sel: number | null) {

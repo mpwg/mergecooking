@@ -36,3 +36,15 @@ test("locales use the same named placeholders and complete tutorial prompts", as
     }),
   ).toBe("Starte den Ofen für Brötchen.");
 });
+test("revisiting the bakery shows its own progress while the next upgrade goes to the café", async () => {
+  const { chrome, side } = await import("../web/view");
+  const { loadEngine } = await import("../web/engine");
+  const engine = await loadEngine(
+    await Bun.file("dist/game.wasm").arrayBuffer(),
+  );
+  const state = engine.newGame();
+  state.levels = [5, 1, 0];
+  state.stage = 2;
+  expect(chrome(state, 0)).toContain("100 %");
+  expect(side(state)).toContain('data-act="upgradeRoom"');
+});

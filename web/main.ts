@@ -467,6 +467,11 @@ async function command(act: string) {
     case "undo":
       await apply({ type: "undo" });
       break;
+    case "upgradeRoom":
+      if (s.stage !== 4) room = stageOf(s);
+      render();
+      show(panels.shop(s, room), "shop");
+      break;
     case "shop":
       show(panels.shop(s, room), act);
       break;
