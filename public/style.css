@@ -2124,3 +2124,8 @@ nav .soup,
     gap: 8px;
   }
 }
+@media (max-width: 830px) and (orientation: portrait) {
+  body > #notice {
+    bottom: max(27dvh, 166px);
+  }
+}

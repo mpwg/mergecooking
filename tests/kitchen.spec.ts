@@ -257,3 +257,19 @@ test("tablet header shows the game title and both utilities", async ({
   await expect(page.locator(".utilities .balance")).toBeVisible();
   await expect(page.locator(".utilities .round").last()).toBeVisible();
 });
+
+test("mobile feedback leaves the next recipe hint readable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  await tile(page, "Kornkorb").click();
+  await tile(page, "Ähre").click();
+  await tile(page, "Kornkorb").click();
+  await expect(page.locator("#notice")).toHaveClass("show");
+  const geometry = await page.evaluate(() => ({
+    guide: document.querySelector(".guide")!.getBoundingClientRect().top,
+    feedback: document.querySelector("#notice")!.getBoundingClientRect().bottom,
+  }));
+  expect(geometry.feedback).toBeLessThan(geometry.guide);
+});
