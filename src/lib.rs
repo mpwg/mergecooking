@@ -8,12 +8,14 @@ mod orders;
 mod progress;
 #[cfg(test)]
 mod tests;
+mod validation;
 
 use catalog::CATALOG;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 type Rule<T = ()> = Result<T, &'static str>;
 type Slot = Option<String>;
+const MAX_TIME: u64 = 8_640_000_000_000_000;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -186,6 +188,9 @@ impl State {
 
     /// The caller commits the returned snapshot atomically. Failure discards all changes.
     pub fn apply(&self, action: Action, now: u64) -> Rule<Self> {
+        if now > MAX_TIME {
+            return Err("invalid");
+        }
         let mut next = self.clone();
         next.advance(now);
         if !matches!(
@@ -255,19 +260,5 @@ impl State {
             self.fill_orders()?;
         }
         Ok(())
-    }
-}
-
-impl State {
-    pub fn valid(&self) -> bool {
-        self.schema == 1
-            && self.board.len() == 48
-            && self.storage.len() == 12
-            && (1..=4).contains(&self.stage)
-            && self.levels.iter().all(|l| *l <= 5)
-            && self
-                .sources
-                .values()
-                .all(|s| s.charges <= s.capacity && s.capacity <= 8)
     }
 }

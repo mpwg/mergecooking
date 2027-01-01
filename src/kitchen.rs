@@ -2,22 +2,25 @@
 
 use super::{CATALOG, Device, Discard, Rule, Slot, Source, State};
 
-const INTERVAL: u64 = 6000;
+pub(super) const INTERVAL: u64 = 6000;
 
 impl State {
+    pub(super) fn source_capacity(&self, item: &str) -> u8 {
+        let owner = match item {
+            "Kornkorb" => Some(0),
+            "Obstkiste" => Some(1),
+            "Gemüsekorb" => Some(2),
+            _ => None,
+        };
+        if owner.is_some_and(|i| self.levels[i] >= 3) {
+            8
+        } else {
+            6
+        }
+    }
     pub(super) fn install(&mut self, item: &str, slot: usize) {
         if let Some((_, _, options)) = CATALOG.sources.iter().find(|(name, _, _)| name == item) {
-            let owner = match item {
-                "Kornkorb" => Some(0),
-                "Obstkiste" => Some(1),
-                "Gemüsekorb" => Some(2),
-                _ => None,
-            };
-            let capacity = if owner.is_some_and(|i| self.levels[i] >= 3) {
-                8
-            } else {
-                6
-            };
+            let capacity = self.source_capacity(item);
             self.sources.insert(
                 item.to_owned(),
                 Source {

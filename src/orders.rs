@@ -3,7 +3,7 @@
 use super::{CATALOG, Rule, Slot, State};
 use std::collections::{BTreeMap, BTreeSet};
 
-const MENUS: [[&str; 2]; 3] = [
+pub(super) const MENUS: [[&str; 2]; 3] = [
     ["Brötchen", "Erdbeerschale"],
     ["Beerenshake", "Apfelstrudel"],
     ["Karottensuppe", "Croûtons"],
@@ -55,10 +55,10 @@ impl Supply {
             *units += 1;
             let missing = units.saturating_sub(u64::from(s.charges));
             if missing > 0 {
-                let next = s.next_at.unwrap_or(game.now + 6000);
+                let next = s.next_at.unwrap_or(game.now + crate::kitchen::INTERVAL);
                 delay.wait = delay
                     .wait
-                    .max(next.saturating_sub(game.now) + (missing - 1) * 6000);
+                    .max(next.saturating_sub(game.now) + (missing - 1) * crate::kitchen::INTERVAL);
             }
             return Ok(());
         }
@@ -81,7 +81,7 @@ impl Supply {
 }
 
 impl State {
-    fn producible(&self, item: &str) -> bool {
+    pub(super) fn producible(&self, item: &str) -> bool {
         if let Some((source, _)) = CATALOG.source_for(item) {
             return self.sources.contains_key(source);
         }

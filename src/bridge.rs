@@ -20,7 +20,7 @@ enum Request {
 
 fn respond(bytes: &[u8]) -> Vec<u8> {
     let out = match serde_json::from_slice::<Request>(bytes) {
-        Ok(Request::New { now }) => serde_json::to_vec(&State::new(now)),
+        Ok(Request::New { now }) if now <= MAX_TIME => serde_json::to_vec(&State::new(now)),
         Ok(Request::Valid { state }) => serde_json::to_vec(&state.valid()),
         Ok(Request::Act { state, action, now }) if state.valid() => {
             match state.apply(action, now) {

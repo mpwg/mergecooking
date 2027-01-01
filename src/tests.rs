@@ -207,3 +207,79 @@ fn catalogue_has_producible_items_and_rejects_impossible_recipes() {
 
 #[path = "campaign_tests.rs"]
 mod campaign;
+
+#[test]
+fn damaged_snapshots_are_detected_before_resuming() {
+    let game = State::new(1_000);
+    let initial = serde_json::to_value(game).unwrap();
+    let mut accepted = Vec::new();
+    for (field, change) in [
+        ("/board/0", json!("missing")),
+        ("/board/0", json!("Topf")),
+        ("/board/0", json!("Tomate")),
+        ("/board/7", json!(null)),
+        ("/board/2", json!("Ofen")),
+        ("/storage/1", json!("Kornkorb")),
+        ("/sources/Kornkorb/item", json!("Milch")),
+        ("/sources/Kornkorb/charges", json!(1)),
+        ("/sources/Kornkorb/nextAt", json!(7000)),
+        ("/sources/Kornkorb/capacity", json!(8)),
+        ("/devices/Ofen/inputs", json!(["Milch", "Milch"])),
+        ("/devices/Ofen/inputs", json!(["Ähre"])),
+        ("/devices/Ofen/recipe", json!("Brötchen")),
+        ("/devices/Ofen/ready", json!(true)),
+        ("/devices/Ofen/readyAt", json!(0)),
+        ("/orders/0/id", json!(9)),
+        ("/orders/0/items/0", json!("Croûtons")),
+        ("/orders/0/reward", json!(33)),
+        ("/orders/0/final", json!(true)),
+        ("/stage", json!(2)),
+        ("/levels", json!([0, 5, 0])),
+        ("/pending", json!(["Mixer"])),
+        ("/reserved", json!("Teig")),
+        ("/tutorials", json!(["Mixer"])),
+        ("/decorated/0", json!(true)),
+        ("/challenge/progress", json!(["3"])),
+        ("/undo", json!({"slot":7,"item":"Teig"})),
+        ("/served", json!(["Beerenpüree"])),
+        ("/nextId", json!(u32::MAX)),
+        ("/now", json!(u64::MAX)),
+    ] {
+        let mut modified = initial.clone();
+        *modified.pointer_mut(field).unwrap() = change;
+        if serde_json::from_value::<State>(modified).is_ok_and(|s| s.valid()) {
+            accepted.push(field);
+        }
+    }
+    assert!(
+        accepted.is_empty(),
+        "Accepted invalid values for {accepted:?}"
+    );
+}
+
+#[test]
+fn source_and_device_deadlines_round_trip_in_long_games() {
+    let now = 1_801_235_346_789;
+    let mut s = State::new(now);
+    apply(&mut s, json!({"type":"produce","source":"Kornkorb"}), now);
+    s.storage[1] = Some("Teig".to_owned());
+    apply(&mut s, json!({"type":"move","from":49,"to":31}), now + 8);
+    apply(
+        &mut s,
+        json!({"type":"cook","recipe":"Brötchen","device":"Ofen"}),
+        now + 15,
+    );
+    let restored: State = serde_json::from_slice(&serde_json::to_vec(&s).unwrap()).unwrap();
+    assert!(restored.valid());
+    let mut corrupt = restored.clone();
+    corrupt.devices.get_mut("Ofen").unwrap().ready_at = Some(now + 12000);
+    assert!(!corrupt.valid());
+    let mut corrupt = restored.clone();
+    corrupt.sources.get_mut("Kornkorb").unwrap().next_at = Some(now - 1000);
+    assert!(!corrupt.valid());
+    let resumed = restored.apply(Action::Tick, now + 86_400_000).unwrap();
+    assert!(resumed.valid());
+    assert_eq!(resumed.devices["Ofen"].ready_at, Some(now + 8015));
+    assert!(resumed.devices["Ofen"].ready);
+    assert_eq!(resumed.sources["Kornkorb"].next_at, None);
+}
